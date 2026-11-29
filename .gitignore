@@ -1,87 +1,32 @@
-# ==========================================
-# Edge AI Application Classification Project
-# ==========================================
-
-# Experiment outputs and generated datasets
-outputs/
-artifacts/
-datasets/
-results/
-reports/generated/
-
-# Network packet captures
-captures/
-*.pcap
-*.pcapng
-*.cap
-
-# Machine Learning model files
-*.cbm
-*.pt
-*.pth
-*.onnx
-*.h5
-*.keras
-*.pkl
-*.joblib
-
-# Generated training and prediction data
-*.parquet
-*.feather
-
-# Python environments
-.venv/
-venv/
-env/
-ENV/
-
-# Python cache
+# ===== Python =====
 __pycache__/
 *.py[cod]
-*$py.class
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
+*.so
+.Python
+.venv/
+venv/
 
-# Jupyter
-.ipynb_checkpoints/
+# ===== DATA — KHÔNG PUSH =====
+captures/
+ml/data/
+*.csv
+*.pcap
+*.pcapng
+*.jsonl
 
-# Logs
-logs/
-*.log
+# ===== MODEL — KHÔNG PUSH (file lớn) =====
+ml/train/layer/*/output_*/*.txt
 
-# CatBoost generated files
-catboost_info/
-
-# Temporary files and backups
-*.tmp
-*.temp
-*.bak
-*.backup
-*.swp
-*.swo
-*~
-
-# Build and distribution
-build/
-dist/
-*.egg-info/
-
-# IDE and editor
+# ===== IDE / OS =====
 .vscode/
 .idea/
-*.code-workspace
-
-# OS files
 .DS_Store
 Thumbs.db
 
-# Environment variables and secrets
-.env
-.env.*
-!.env.example
+# ===== Log / temp =====
+*.log
+*.tmp
 
-# Git temporary files
-*.orig
+# ===== GIỮ LẠI =====
+!ml/train/layer/1/result.txt
+!requirements.txt

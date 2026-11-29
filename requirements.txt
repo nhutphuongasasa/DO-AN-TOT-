@@ -1,4 +1,0 @@
--e .[dev]
-psutil>=5.9,<8.0
-cryptography>=42.0,<47.0
-aioquic>=1.2,<2.0
