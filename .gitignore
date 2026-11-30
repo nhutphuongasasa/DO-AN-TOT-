@@ -1,32 +1,41 @@
-# ===== Python =====
+# ===== PYTHON =====
 __pycache__/
 *.py[cod]
 *.so
-.Python
 .venv/
 venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
 
-# ===== DATA — KHÔNG PUSH =====
-captures/
-ml/data/
-*.csv
-*.pcap
-*.pcapng
-*.jsonl
+# ===== DỮ LIỆU PCAP NẶNG =====
+# Toàn bộ pcap gốc (nặng, không cần đẩy lên Git)
+captures/**/*.pcap
+captures/**/*.pcapng
+captures/batch1/
+captures/batch2/
+captures/metadata/
 
-# ===== MODEL — KHÔNG PUSH (file lớn) =====
-ml/train/layer/*/output_*/*.txt
+# ===== FILE TẠM / BACKUP =====
+*.bak
+*.tmp
+*.log
+*.swp
+*~
+.DS_Store
 
-# ===== IDE / OS =====
+# ===== DỮ LIỆU CSV TRUNG GIAN =====
+# window_20 có thể sinh lại từ pcap, không cần đẩy
+ml/data/window_20/
+ml/data/dataset_all_ws20.csv
+
+# ===== OUTPUT TRAIN CŨ / RÁC =====
+ml/train/output_multiclass_ws20/
+ml/train/compare_multiclass.csv
+
+# ===== IDE =====
 .vscode/
 .idea/
-.DS_Store
-Thumbs.db
-
-# ===== Log / temp =====
-*.log
-*.tmp
-
-# ===== GIỮ LẠI =====
-!ml/train/layer/1/result.txt
-!requirements.txt
+*.code-workspace
+ml/data/balanced/*.csv

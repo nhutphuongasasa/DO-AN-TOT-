@@ -131,9 +131,10 @@ def read_pcap_dpkt(path: Path) -> List[PacketRecord]:
                     dst_port = ip.data.dport
                     protocol = "UDP"
 
+                ip_len = ip.len if isinstance(ip, dpkt.ip.IP) else len(ip.data) + 40
                 records.append(PacketRecord(
                     timestamp=float(ts),
-                    length=len(buf),
+                    length=ip_len,
                     src_ip=str(src_ip),
                     dst_ip=str(dst_ip),
                     src_port=src_port,

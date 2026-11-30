@@ -1,0 +1,132 @@
+{
+  "n_features": 35,
+  "features": [
+    "pkt_size_mean",
+    "pkt_size_std",
+    "pkt_size_min",
+    "pkt_size_max",
+    "pkt_size_skew",
+    "pkt_size_kurtosis_excess",
+    "iat_mean",
+    "iat_std",
+    "iat_min",
+    "iat_max",
+    "iat_cv",
+    "ul_bytes",
+    "dl_bytes",
+    "total_bytes",
+    "ul_packets",
+    "dl_packets",
+    "dl_ul_byte_ratio",
+    "dl_byte_fraction",
+    "ul_byte_fraction",
+    "dl_ul_packet_ratio",
+    "large_packet_ratio_gt_1200",
+    "flow_duration",
+    "burst_count",
+    "burst_onset_count",
+    "burst_onset_rate",
+    "quarter_ratio_1",
+    "quarter_ratio_2",
+    "quarter_ratio_3",
+    "quarter_ratio_4",
+    "half_ratio_1",
+    "half_ratio_2",
+    "delta_R",
+    "streaming_index",
+    "half_1_iat_cv",
+    "half_2_iat_cv"
+  ],
+  "const_removed": [
+    "total_packets_directional"
+  ],
+  "clip_rules": {
+    "dl_ul_byte_ratio": [
+      0,
+      1000000.0
+    ],
+    "dl_ul_packet_ratio": [
+      0,
+      1000000.0
+    ],
+    "quarter_ratio_1": [
+      0,
+      1000000.0
+    ],
+    "quarter_ratio_2": [
+      0,
+      1000000.0
+    ],
+    "quarter_ratio_3": [
+      0,
+      1000000.0
+    ],
+    "quarter_ratio_4": [
+      0,
+      1000000.0
+    ],
+    "half_ratio_1": [
+      0,
+      1000000.0
+    ],
+    "half_ratio_2": [
+      0,
+      1000000.0
+    ],
+    "delta_R": [
+      -1000000.0,
+      1000000.0
+    ],
+    "streaming_index": [
+      0,
+      1
+    ]
+  },
+  "weighted_f1": 0.9709174701396543,
+  "macro_f1": 0.9393311307321952,
+  "classification_report": {
+    "Generative_AI": {
+      "precision": 0.8177514792899409,
+      "recall": 0.9936727063560541,
+      "f1-score": 0.8971695663464035,
+      "support": 3477.0
+    },
+    "Social_Network": {
+      "precision": 0.9208526804558885,
+      "recall": 0.9979414455626715,
+      "f1-score": 0.9578485181119649,
+      "support": 8744.0
+    },
+    "Video_Conference": {
+      "precision": 0.9992885094272501,
+      "recall": 0.9463488587551587,
+      "f1-score": 0.9720984556819656,
+      "support": 23746.0
+    },
+    "Video_Short_Social": {
+      "precision": 0.9862114248194354,
+      "recall": 0.7855648535564853,
+      "f1-score": 0.8745269286754003,
+      "support": 1912.0
+    },
+    "Video_Streaming": {
+      "precision": 0.9912420020873984,
+      "recall": 0.9988111568358482,
+      "f1-score": 0.9950121848452411,
+      "support": 21870.0
+    },
+    "accuracy": 0.9707108068754289,
+    "macro avg": {
+      "precision": 0.9430692192159826,
+      "recall": 0.9444678042132436,
+      "f1-score": 0.9393311307321952,
+      "support": 59749.0
+    },
+    "weighted avg": {
+      "precision": 0.9738817638146757,
+      "recall": 0.9707108068754289,
+      "f1-score": 0.9709174701396543,
+      "support": 59749.0
+    }
+  }
+}
