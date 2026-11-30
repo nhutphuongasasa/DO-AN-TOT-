@@ -33,6 +33,11 @@ APP_CATEGORIES = {
     "tiktok": "Video_Short_Social",
     "youtube": "Video_Short_Social",
     # Unclassified
+    "discord": "Social_Network",
+    "netflix": "Video_Streaming",
+    "google-meet": "Video_Conference",
+    "zoom": "Video_Conference",
+    "twitch": "Video_Streaming",
     "other-web": "Unclassified",
     "other-idle": "Unclassified",
 }
