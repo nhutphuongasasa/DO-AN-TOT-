@@ -1,25 +1,37 @@
 #!/usr/bin/env python3
 """pipeline.py — theo Choi et al. arXiv:2508.03891v3
-Bài toán: 5 category + background (6 class).
+Bài toán: 6 category + background (7 class).
 N thích ứng: flow 20-39 gói -> N=20 (pad trung bình); flow >=40 gói -> N=40.
 Subcommands: build | train-softmax | train-supcon | gmm | sweep
 """
 import argparse, os, subprocess, json, glob
 import numpy as np
 
+# --- CẬP NHẬT DANH SÁCH APP CHO PHÙ HỢP VỚI DỮ LIỆU CỦA BẠN ---
 APP_TO_CATEGORY = {
+    # AI Chatbot
     "chatgpt": "ai_chatbot", "claude": "ai_chatbot", "gemini": "ai_chatbot",
-    "facebook": "social_media", "instagram": "social_media",
-    "reels": "short_video", "tiktok": "short_video",
+    # Social Media
+    "facebook": "social_media", "instagram": "social_media", "reels": "social_media",
+    # Short Video
+    "tiktok": "short_video",
+    # Video Streaming
     "youtube": "video_streaming", "twitch": "video_streaming",
+    # Video Conference
     "meet": "video_conference", "zoom": "video_conference",
+    # Messaging (THÊM MỚI)
+    "telegram": "messaging", "zalo": "messaging",
+    # Background/Noise
     "background": "background",
 }
 
 def app_from_path(p):
-    d = os.path.basename(os.path.dirname(p))
-    if d == "background":
+    # Lấy tên thư mục cha (app, background, noise, unknown)
+    parent_dir = os.path.basename(os.path.dirname(p))
+    if parent_dir in ["background", "noise", "unknown"]:
         return "background"
+    
+    # Lấy tên app từ tên file pcap
     b = os.path.basename(p)
     sess = b.split("__")[0]
     return sess.split("_")[0]
@@ -48,7 +60,6 @@ def parse_pcap(path):
             continue
         ts.append(t); sizes.append(L); srcs.append(p[2])
     if not ts: return None, None
-    # Xac dinh client bang GOI DAU TIEN (SYN) — KHONG dung IP
     client_ip = srcs[0]
     t0 = ts[0]
     sizes = np.array([L if s == client_ip else -L
@@ -71,8 +82,11 @@ def to_feature(ts, sizes):
     return feat  # luôn (40,2)
 
 def cmd_build(args):
+    # Quét cả app và background/noise/unknown
     files = glob.glob(os.path.join(args.sni, "app", "*.pcap")) + \
-            glob.glob(os.path.join(args.sni, "background", "*.pcap"))
+            glob.glob(os.path.join(args.sni, "background", "*.pcap")) + \
+            glob.glob(os.path.join(args.sni, "noise", "*.pcap")) + \
+            glob.glob(os.path.join(args.sni, "unknown", "*.pcap"))
     X, y, sess, src = [], [], [], []
     for i, f in enumerate(files):
         ts, sizes = parse_pcap(f)
@@ -157,7 +171,7 @@ def cmd_train_softmax(args):
         cw = compute_class_weight("balanced", classes=np.unique(ytr_i), y=ytr_i)
         cw_t = torch.tensor(cw, dtype=torch.float32).to(dev)
         lossf = nn.CrossEntropyLoss(weight=cw_t)
-        for ep in range(50):
+        for ep in range(args.epochs):
             net.train(); tot=0
             for xb, yb in trl:
                 xb, yb = xb.to(dev), yb.to(dev)
@@ -213,7 +227,7 @@ def cmd_train_supcon(args):
         return -(log_prob * mask).sum() / (mask.sum() + 1e-12)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     enc = Enc().to(dev); opt = torch.optim.Adam(enc.parameters(), lr=1e-4)
-    for ep in range(50):
+    for ep in range(args.epochs):
         enc.train(); tot=0
         for xb, yb in trl:
             xb, yb = xb.to(dev), yb.to(dev)

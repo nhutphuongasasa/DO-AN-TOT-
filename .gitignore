@@ -21,3 +21,58 @@ runs/sweep_balanced/
 *.log
 ket_qua_*.txt
 ket_qua_*.json
+
+cd ~/Documents/DO-AN-TOT-
+
+cat > .gitignore <<'EOF'
+# Môi trường ảo
+.venv/
+__pycache__/
+*.pyc
+
+# Dữ liệu nặng
+*.pcap
+*.pcapng
+captures/
+dataset/*.npz
+temp_*.csv
+
+# File hệ thống
+.DS_Store
+EOF
+
+cd ~/Documents/DO-AN-TOT-
+
+# 1. Tạo .gitignore mới (bỏ qua toàn bộ file CSV)
+cat > .gitignore <<'EOF'
+# Môi trường ảo
+.venv/
+__pycache__/
+*.pyc
+
+# Dữ liệu nặng & file sinh ra trong quá trình chạy
+*.pcap
+*.pcapng
+*.csv
+captures/
+dataset/*.npz
+temp_*.csv
+*.npz
+
+# File hệ thống
+.DS_Store
+EOF
+
+# 2. Xóa các file CSV đang có trong Git (nếu đã lỡ add)
+git rm --cached *.csv 2>/dev/null
+
+# 3. Kiểm tra xem còn file CSV nào bị Git theo dõi không
+echo "=== KIỂM TRA FILE CSV BỊ GIT THEO DÕI ==="
+git ls-files | grep "\.csv$" || echo "✅ Không còn file CSV nào bị Git theo dõi."
+
+# 4. Thêm lại tất cả và commit
+git add .
+git commit -m "Loai bo hoan toan cac file CSV khoi repo"
+
+# 5. Push lên GitHub
+git push origin main
