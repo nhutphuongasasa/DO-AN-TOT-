@@ -21,8 +21,8 @@ def main():
 
     # Load model
     print("🤖 Load AI Model...")
-    rf = joblib.load("models/RF_retrained.pkl")
-    le = joblib.load("models/label_encoder_retrained.pkl")
+    rf = joblib.load("results/rf_balanced_13app.pkl")
+    le = joblib.load("results/le_balanced_13app.pkl")
     required_features = list(rf.feature_names_in_)
     print("✅ Model loaded!\n")
 

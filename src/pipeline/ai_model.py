@@ -3,7 +3,7 @@ import joblib
 import numpy as np
 
 class AIClassifier:
-    def __init__(self, model_path="models/RF_retrained.pkl", le_path="models/label_encoder_retrained.pkl"):
+    def __init__(self, model_path="results/rf_balanced_13app.pkl", le_path="results/le_balanced_13app.pkl"):
         print("🤖 Load AI Model...")
         self.rf = joblib.load(model_path)
         self.le = joblib.load(le_path)
