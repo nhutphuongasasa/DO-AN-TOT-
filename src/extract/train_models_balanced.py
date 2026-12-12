@@ -1,172 +1,126 @@
-"""
-train_models_balanced.py
-Train Random Forest + XGBoost trên tập cân bằng 6 category.
-Output: results/rf_xgb_balanced/
-"""
-
-import joblib
+import os
 import pandas as pd
 import numpy as np
+import joblib
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import LabelEncoder
-from sklearn.metrics import accuracy_score, f1_score, confusion_matrix
-import json
-import os
+from sklearn.metrics import classification_report, accuracy_score, confusion_matrix
+from imblearn.over_sampling import SMOTE
 
-# ============ CẤU HÌNH ============
-TRAIN_FILE = 'dataset/train_11281flows_20261209_1652.csv'
-VAL_FILE   = 'dataset/val_2418flows_20261209_1652.csv'
-TEST_FILE  = 'dataset/test_2418flows_20261209_1652.csv'
-OUTPUT_DIR = 'results/rf_xgb_balanced'
+# ==========================================
+# 1. CẤU HÌNH ĐƯỜNG DẪN
+# ==========================================
+INPUT_FILE = "dataset/dataset_balanced_final.csv"
+MODEL_PATH = "results/rf_category_final.pkl"
+LE_PATH = "results/le_category_final.pkl"
 
-# Siêu tham số RF
-RF_PARAMS = {
-    'n_estimators': 200,
-    'max_depth': 20,
-    'min_samples_leaf': 2,
-    'class_weight': 'balanced',
-    'random_state': 42,
-    'n_jobs': -1,
-    'verbose': 1
-}
+FEATURES = [
+    'Down_Up_Byte_Ratio', 'Down_Up_Packet_Ratio', 'Avg_Packet_Size', 
+    'Burstiness', 'Piat_Variation', 'Syn_Ack_Ratio',
+    'ip_version', 'bidirectional_packets', 'bidirectional_duration_ms', 'bidirectional_bytes',
+    'bidirectional_min_ps', 'bidirectional_mean_ps', 'bidirectional_stddev_ps', 'bidirectional_max_ps',
+    'src2dst_min_ps', 'src2dst_mean_ps', 'src2dst_stddev_ps', 'src2dst_max_ps',
+    'dst2src_min_ps', 'dst2src_mean_ps', 'dst2src_stddev_ps', 'dst2src_max_ps',
+    'bidirectional_min_piat_ms', 'bidirectional_mean_piat_ms', 'bidirectional_stddev_piat_ms', 'bidirectional_max_piat_ms',
+    'src2dst_min_piat_ms', 'src2dst_mean_piat_ms', 'src2dst_stddev_piat_ms', 'src2dst_max_piat_ms',
+    'dst2src_min_piat_ms', 'dst2src_mean_piat_ms', 'dst2src_stddev_piat_ms', 'dst2src_max_piat_ms',
+    'src2dst_duration_ms', 'src2dst_packets', 'src2dst_bytes',
+    'dst2src_duration_ms', 'dst2src_packets', 'dst2src_bytes',
+    'bidirectional_syn_packets', 'bidirectional_cwr_packets', 'bidirectional_ece_packets', 'bidirectional_urg_packets', 'bidirectional_ack_packets', 'bidirectional_psh_packets', 'bidirectional_rst_packets', 'bidirectional_fin_packets',
+    'src2dst_syn_packets', 'src2dst_cwr_packets', 'src2dst_ece_packets', 'src2dst_urg_packets', 'src2dst_ack_packets', 'src2dst_psh_packets', 'src2dst_rst_packets', 'src2dst_fin_packets',
+    'dst2src_syn_packets', 'dst2src_cwr_packets', 'dst2src_ece_packets', 'dst2src_urg_packets', 'dst2src_ack_packets', 'dst2src_psh_packets', 'dst2src_rst_packets', 'dst2src_fin_packets'
+]
 
-# Siêu tham số XGB
-XGB_PARAMS = {
-    'n_estimators': 200,
-    'max_depth': 6,
-    'learning_rate': 0.1,
-    'objective': 'multi:softprob',
-    'random_state': 42,
-    'n_jobs': -1,
-    'eval_metric': 'mlogloss'
-}
+# ==========================================
+# 2. ĐỌC DỮ LIỆU
+# ==========================================
+print(f"📖 Đang đọc file: {INPUT_FILE}")
+df = pd.read_csv(INPUT_FILE)
+valid_features = [c for c in FEATURES if c in df.columns]
+df_final = df[valid_features + ['Category']].copy().fillna(0)
 
-# ============ 1. LOAD DỮ LIỆU ============
-print('=' * 60)
-print('LOAD DỮ LIỆU TẬP CÂN BẰNG (6 CATEGORY)')
-print('=' * 60)
-
-train_df = pd.read_csv(TRAIN_FILE)
-val_df   = pd.read_csv(VAL_FILE)
-test_df  = pd.read_csv(TEST_FILE)
-
-feature_cols = [c for c in train_df.columns if c != 'Label']
-print(f'Số feature: {len(feature_cols)}')
-print(f'Train: {len(train_df)} | Val: {len(val_df)} | Test: {len(test_df)}')
-
-print('\nPhân bố nhãn tập Train:')
-print(train_df['Label'].value_counts().to_string())
-print()
-
-X_train = train_df[feature_cols].values
-X_val   = val_df[feature_cols].values
-X_test  = test_df[feature_cols].values
+# ==========================================
+# 3. CHIA TẬP TRAIN / VAL / TEST
+# ==========================================
+print("\n✂️ Đang chia tập Train (70%) / Val (15%) / Test (15%)...")
+X = df_final[valid_features]
+y = df_final['Category']
 
 le = LabelEncoder()
-y_train = le.fit_transform(train_df['Label'].values)
-y_val   = le.transform(val_df['Label'].values)
-y_test  = le.transform(test_df['Label'].values)
+y_encoded = le.fit_transform(y)
 
-print(f'Classes: {list(le.classes_)}')
-print()
+X_train, X_temp, y_train, y_temp = train_test_split(X, y_encoded, test_size=0.3, random_state=42, stratify=y_encoded)
+X_val, X_test, y_val, y_test = train_test_split(X_temp, y_temp, test_size=0.5, random_state=42, stratify=y_temp)
 
-# ============ 2. TRAIN RANDOM FOREST ============
-print('=' * 60)
-print('TRAIN RANDOM FOREST')
-print('=' * 60)
-rf = RandomForestClassifier(**RF_PARAMS)
-rf.fit(X_train, y_train)
-print('Xong RF!\n')
+# ==========================================
+# LƯU 3 TẬP RA FILE CSV MỚI
+# ==========================================
+print("💾 Đang lưu 3 tập dữ liệu ra file...")
+os.makedirs("dataset/splits", exist_ok=True)
 
-rf_metrics = {}
-for name, X, y in [('Train', X_train, y_train), ('Val', X_val, y_val), ('Test', X_test, y_test)]:
-    y_pred = rf.predict(X)
-    acc = accuracy_score(y, y_pred)
-    mf1 = f1_score(y, y_pred, average='macro')
-    wf1 = f1_score(y, y_pred, average='weighted')
-    rf_metrics[name.lower()] = {
-        'accuracy': float(acc),
-        'macro_f1': float(mf1),
-        'weighted_f1': float(wf1)
-    }
-    print(f'RF {name:5s}: Acc={acc:.4f} | Macro-F1={mf1:.4f} | Weighted-F1={wf1:.4f}')
+# Lưu Train
+df_train = pd.DataFrame(X_train, columns=valid_features)
+df_train['Category'] = le.inverse_transform(y_train)
+df_train.to_csv("dataset/splits/train_set.csv", index=False)
 
-cm_rf = confusion_matrix(y_test, rf.predict(X_test))
-rf_metrics['test']['confusion_matrix'] = cm_rf.tolist()
-rf_metrics['classes'] = list(le.classes_)
-print('\nConfusion Matrix RF (Test):')
-print(pd.DataFrame(cm_rf, index=le.classes_, columns=le.classes_).to_string())
-print()
+# Lưu Val
+df_val = pd.DataFrame(X_val, columns=valid_features)
+df_val['Category'] = le.inverse_transform(y_val)
+df_val.to_csv("dataset/splits/val_set.csv", index=False)
 
-# ============ 3. TRAIN XGBOOST ============
-print('=' * 60)
-print('TRAIN XGBOOST')
-print('=' * 60)
-xgb = None
-xgb_metrics = None
-try:
-    from xgboost import XGBClassifier
-    xgb_params = XGB_PARAMS.copy()
-    xgb_params['num_class'] = len(le.classes_)
-    xgb = XGBClassifier(**xgb_params)
-    xgb.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
-    print('Xong XGB!\n')
+# Lưu Test
+df_test = pd.DataFrame(X_test, columns=valid_features)
+df_test['Category'] = le.inverse_transform(y_test)
+df_test.to_csv("dataset/splits/test_set.csv", index=False)
+print(f"✅ Đã lưu: dataset/splits/train_set.csv ({len(df_train)} dòng)")
+print(f"✅ Đã lưu: dataset/splits/val_set.csv ({len(df_val)} dòng)")
+print(f"✅ Đã lưu: dataset/splits/test_set.csv ({len(df_test)} dòng)")
 
-    xgb_metrics = {}
-    for name, X, y in [('Train', X_train, y_train), ('Val', X_val, y_val), ('Test', X_test, y_test)]:
-        y_pred = xgb.predict(X)
-        acc = accuracy_score(y, y_pred)
-        mf1 = f1_score(y, y_pred, average='macro')
-        wf1 = f1_score(y, y_pred, average='weighted')
-        xgb_metrics[name.lower()] = {
-            'accuracy': float(acc),
-            'macro_f1': float(mf1),
-            'weighted_f1': float(wf1)
-        }
-        print(f'XGB {name:5s}: Acc={acc:.4f} | Macro-F1={mf1:.4f} | Weighted-F1={wf1:.4f}')
+# ==========================================
+# 4. CÂN BẰNG DỮ LIỆU (SMOTE)
+# ==========================================
+print("⚖️ Đang cân bằng dữ liệu Train bằng SMOTE...")
+smote = SMOTE(random_state=42)
+X_train_bal, y_train_bal = smote.fit_resample(X_train, y_train)
 
-    cm_xgb = confusion_matrix(y_test, xgb.predict(X_test))
-    xgb_metrics['test']['confusion_matrix'] = cm_xgb.tolist()
-    xgb_metrics['classes'] = list(le.classes_)
-    print('\nConfusion Matrix XGB (Test):')
-    print(pd.DataFrame(cm_xgb, index=le.classes_, columns=le.classes_).to_string())
-    print()
-except Exception as e:
-    print(f'LỖI XGBoost: {e}')
-    print('Bỏ qua XGBoost, chỉ dùng RF.\n')
+# ==========================================
+# 5. HUẤN LUYỆN RANDOM FOREST
+# ==========================================
+print("🤖 Đang huấn luyện Random Forest...")
+rf = RandomForestClassifier(n_estimators=200, max_depth=20, class_weight="balanced", random_state=42, n_jobs=-1)
+rf.fit(X_train_bal, y_train_bal)
 
-# ============ 4. FEATURE IMPORTANCE ============
-print('=' * 60)
-print('TOP 15 FEATURE IMPORTANCE (RF)')
-print('=' * 60)
-imp = pd.DataFrame({'feature': feature_cols, 'importance': rf.feature_importances_})
-imp = imp.sort_values('importance', ascending=False)
-print(imp.head(15).to_string(index=False))
-print()
+# ==========================================
+# 6. ĐÁNH GIÁ VÀ VẼ BIỂU ĐỒ
+# ==========================================
+print("\n📊 Đang đánh giá trên tập Validation...")
+y_val_pred = rf.predict(X_val)
+print(f"🎯 Val Accuracy: {accuracy_score(y_val, y_val_pred) * 100:.2f}%")
 
-# ============ 5. LƯU KẾT QUẢ ============
-os.makedirs(OUTPUT_DIR, exist_ok=True)
-joblib.dump(rf, f'{OUTPUT_DIR}/RF_balanced.pkl')
-joblib.dump(le, f'{OUTPUT_DIR}/label_encoder.pkl')
-if xgb is not None:
-    joblib.dump(xgb, f'{OUTPUT_DIR}/XGB_balanced.pkl')
+print("\n📊 Đang đánh giá trên tập Test...")
+y_test_pred = rf.predict(X_test)
+acc = accuracy_score(y_test, y_test_pred)
+print(f"🎯 Test Accuracy: {acc * 100:.2f}%")
+print("\nChi tiết trên tập Test:")
+print(classification_report(y_test, y_test_pred, target_names=le.classes_))
 
-with open(f'{OUTPUT_DIR}/metrics_rf.json', 'w') as f:
-    json.dump(rf_metrics, f, indent=2)
-if xgb_metrics is not None:
-    with open(f'{OUTPUT_DIR}/metrics_xgb.json', 'w') as f:
-        json.dump(xgb_metrics, f, indent=2)
+# Vẽ Confusion Matrix
+plt.figure(figsize=(10, 8))
+cm = confusion_matrix(y_test, y_test_pred)
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=le.classes_, yticklabels=le.classes_)
+plt.title('Confusion Matrix - 6 Categories (Test Set)')
+plt.ylabel('Thực tế')
+plt.xlabel('Dự đoán')
+plt.xticks(rotation=45)
+plt.tight_layout()
+os.makedirs("results", exist_ok=True)
+plt.savefig("results/confusion_matrix_6cat.png")
+print("✅ Đã lưu ảnh: results/confusion_matrix_6cat.png")
 
-imp.to_csv(f'{OUTPUT_DIR}/feature_importance_rf.csv', index=False)
-
-print('=' * 60)
-print('ĐÃ LƯU KẾT QUẢ VÀO:', OUTPUT_DIR)
-print('=' * 60)
-print(f'  {OUTPUT_DIR}/RF_balanced.pkl')
-print(f'  {OUTPUT_DIR}/XGB_balanced.pkl' if xgb else '  (XGB lỗi, không lưu)')
-print(f'  {OUTPUT_DIR}/label_encoder.pkl')
-print(f'  {OUTPUT_DIR}/metrics_rf.json')
-print(f'  {OUTPUT_DIR}/metrics_xgb.json' if xgb else '  (XGB lỗi, không lưu)')
-print(f'  {OUTPUT_DIR}/feature_importance_rf.csv')
-print()
-print('HOÀN TẤT! Chạy xong, paste output vào chat.')
+# Lưu mô hình
+joblib.dump(rf, MODEL_PATH)
+joblib.dump(le, LE_PATH)
+print("\n✅ Đã lưu mô hình và bộ Label Encoder thành công!")
