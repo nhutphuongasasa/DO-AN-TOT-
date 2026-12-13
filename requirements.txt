@@ -1,0 +1,10 @@
+scikit-learn==1.9.1
+pandas
+numpy
+flask
+psutil
+nfstream
+imbalanced-learn
+matplotlib
+seaborn
+joblib
