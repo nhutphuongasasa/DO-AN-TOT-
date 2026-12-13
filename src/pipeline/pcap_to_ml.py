@@ -76,14 +76,12 @@ def extract_flow_features(flow):
     """Trích 64 features (58 NFS + 6 ratio) từ 1 NFStream flow."""
     feat = {}
 
-    # 58 NFS features
     for col in NFS_FEATURES:
         try:
             feat[col] = getattr(flow, col)
         except AttributeError:
             feat[col] = 0
 
-    # 6 ratio — CÔNG THỨC KHỚP train_models_balanced.py (EPS=1)
     EPS = 1
     feat["Down_Up_Byte_Ratio"]   = flow.dst2src_bytes          / (flow.src2dst_bytes          + EPS)
     feat["Down_Up_Packet_Ratio"] = flow.dst2src_packets        / (flow.src2dst_packets        + EPS)
@@ -185,7 +183,6 @@ Ví dụ:
         print("❌ Không có flow nào thỏa điều kiện.")
         sys.exit(1)
 
-    # ===== Tạo DataFrame =====
     df = pd.DataFrame(rows)
     df_meta = pd.DataFrame(meta)
 
@@ -193,9 +190,8 @@ Ví dụ:
     df.replace([np.inf, -np.inf], np.nan, inplace=True)
     df.fillna(0, inplace=True)
 
-    # ===== Predict =====
     print(f"{'='*72}")
-    print(f"▶ Dự đoán {total_valid} flow bằng Random Forest")
+    print(f"Dự đoán {total_valid} flow bằng Random Forest")
     print(f"{'='*72}")
 
     try:
@@ -204,12 +200,11 @@ Ví dụ:
         labels = le.inverse_transform(pred_idx)
         confs = rf.predict_proba(X).max(axis=1) * 100
     except Exception as e:
-        print(f"❌ Lỗi predict: {e}")
+        print(f"Lỗi predict: {e}")
         import traceback
         traceback.print_exc()
         sys.exit(1)
 
-    # ===== In flow mẫu =====
     print(f"\n🔹 20 flow đầu tiên:")
     for i in range(min(20, total_valid)):
         m = meta[i]
